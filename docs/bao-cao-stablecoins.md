@@ -25,7 +25,7 @@ Báo cáo hệ thống hóa toàn diện bốn nội dung chính: (1) **Khái ni
 2. [Chương 2: Cách thiết lập và Cơ chế hoạt động của Stablecoins](#chương-2-cách-thiết-lập-và-cơ-chế-hoạt-động-của-stablecoins)
 3. [Chương 3: Ứng dụng thực tiễn của Stablecoins](#chương-3-ứng-dụng-thực-tiễn-của-stablecoins)
 4. [Chương 4: Rủi ro, Thách thức và Khung pháp lý toàn cầu](#chương-4-rủi-ro-thách-thức-và-khung-pháp-lý-toàn-cầu)
-5. [Chương 5: Xu hướng phát triển và Kết luận](#chương-5-xu-hướng-phát-triển-và-kết-luận)
+5. [Chương 5: Mở rộng thực nghiệm (PSM), Xu hướng phát triển và Kết luận](#chương-5-mở-rộng-thực-nghiệm-psm-xu-hướng-phát-triển-và-kết-luận)
 6. [Tài liệu tham khảo](#tài-liệu-tham-khảo)
 
 ---
@@ -303,17 +303,47 @@ Xu hướng pháp lý toàn cầu hội tụ vào bốn trụ cột: dự trữ 
 
 ---
 
-## CHƯƠNG 5: XU HƯỚNG PHÁT TRIỂN VÀ KẾT LUẬN
+## CHƯƠNG 5: MỞ RỘNG THỰC NGHIỆM (PSM), XU HƯỚNG PHÁT TRIỂN VÀ KẾT LUẬN
 
-### 5.1. Các xu hướng định hình tương lai
+### 5.1. Mở rộng hệ thống `MyUSD`: Thiết kế và Triển khai Peg Stability Module (PSM)
 
-1. **Mô hình hai lớp cho Stablecoin sinh lời (Yield-Bearing):** Do các đạo luật thanh toán (MiCA, GENIUS Act) hạn chế trả lãi trực tiếp trên token thanh toán, thị trường dịch chuyển sang cấu trúc hai lớp gồm token thanh toán không lãi (`USDS`, `USDe`) đi kèm token gửi tiết kiệm/tài sản RWA sinh lời (`sUSDS`, `sUSDe`, `BUIDL`) [6], [11], [20].
-2. **Tương tác với CBDC và Sổ cái Hợp nhất (Unified Ledger):** BIS (2025) đề xuất kiến trúc *Sổ cái Hợp nhất* kết hợp tiền ngân hàng trung ương token hóa, tiền gửi ngân hàng thương mại token hóa và trái phiếu chính phủ [2]. Trong trung hạn, stablecoin tư nhân được cấp phép và tiền gửi ngân hàng token hóa sẽ song hành và bổ trợ nhau.
-3. **Thanh toán lập trình cho Tác nhân AI (AI Agents) và Đa dạng hóa tiền tệ:** Khả năng thanh toán vi mô tức thời không cần tài khoản ngân hàng khiến stablecoin phù hợp cho giao dịch máy-với-máy (M2M) và tác nhân AI tự chủ; đồng thời các stablecoin phi-USD (EUR, SGD, HKD) mở rộng mạnh dưới hành lang pháp lý mới.
+Ở phiên bản lõi (Mục 2.4), `MyUSD` chỉ giữ neo giá gián tiếp thông qua lãi suất vay/tiết kiệm nên tốc độ hội tụ chậm khi thị trường biến động mạnh. Để khắc phục, nhóm mở rộng hệ thống theo mô hình **Peg Stability Module (PSM)** của MakerDAO/Sky [6] kết hợp cơ chế phòng thủ khủng hoảng SVB 03/2023 [7] trên nhánh riêng `feat/psm-extension` (không ảnh hưởng bản gốc trên nhánh `main`).
 
-### 5.2. Kết luận
+#### a. Kiến trúc hợp đồng mở rộng và kết quả triển khai trên Sepolia
+* **`MockUSDC.sol`:** Token USDC giả lập chuẩn **6 decimals** kèm hàm `faucet()` công khai (tối đa `100.000 USDC`/lần) phục vụ kiểm thử trực tiếp.
+* **`MyUSDPSM.sol`:** Cho phép hoán đổi 1:1 qua `sellGem` (`USDC → MyUSD`) và `buyGem` (`MyUSD → USDC`), tự quy đổi `DECIMAL_SCALE = 1e12` (`6 ↔ 18` decimals), thu phí `tin = tout = 0,10%` (tối đa 5%), trần nợ `debtCeiling = 1.000.000 MyUSD`. Tách biệt `accumulatedFeesUSDC` khỏi `usdcReserves()` đảm bảo bất biến bảo chứng 1:1, tích hợp cầu dao ngắt khẩn cấp (`pause/unpause`), `ReentrancyGuard` và `SafeERC20`.
+* **`MyUSD.sol` & `DEX.sol`:** Bổ sung `setPSMContract()` không đổi constructor (tương thích ngược 45 tests gốc); sửa `DEX.currentPrice()` sang giá spot chính xác giúp bể thanh khoản nhỏ trên testnet (`0,001 ETH`) giữ đúng mốc `$1,00`.
 
-Stablecoin đã chứng minh giá trị thực tiễn vượt trội khi chuyển hóa từ công cụ giao dịch nội bộ thị trường crypto thành lớp hạ tầng thanh toán 24/7, công cụ phòng hộ lạm phát tại các nền kinh tế mới nổi và nền tảng thanh khoản cho DeFi lẫn thị trường RWA. Tuy nhiên, cả phân tích lý thuyết lẫn thực nghiệm mã nguồn (`MyUSD`) và các cuộc khủng hoảng lịch sử đều khẳng định: **sự ổn định của stablecoin là kết quả của kỷ luật quản trị dự trữ, thiết kế cơ chế khuyến khích chặt chẽ và kiểm soát rủi ro kỹ thuật liên tục**. Với hành lang pháp lý ngày càng minh bạch trên toàn cầu và những bước tiến lập pháp nền tảng tại Việt Nam (Luật Công nghiệp Công nghệ số 71/2025/QH15 cùng các cơ chế thử nghiệm có kiểm soát), stablecoin đang bước vào giai đoạn phát triển chuẩn hóa và hội nhập sâu vào hệ thống tài chính số thế hệ mới.
+**Bảng 5.1: Các hợp đồng mở rộng PSM và địa chỉ xác thực trên Sepolia Testnet**
+
+| Hợp đồng | Vai trò & cơ chế mở rộng | Địa chỉ Sepolia (Verified) |
+| :--- | :--- | :--- |
+| `MyUSDPSM.sol` | Hoán đổi 1:1 `USDC ↔ MyUSD`, phí `tin/tout`, trần nợ `debtCeiling`, SVB Circuit Breaker | `0x3ee2f478209f7142e52322d444991188ccf73cfe` |
+| `MockUSDC.sol` | Token USDC giả lập 6 decimals kèm `faucet()` công khai cho demo | `0x46e8efab2dd956e926c64664389de22296e6d809` |
+| `MyUSD.sol` | Bổ sung quyền `psmContract` (`setPSMContract`), tương thích ngược constructor | `0x7efe2e2b083091bf11bf72fe8f39fc632a8f1c62` |
+| `MyUSDEngine.sol` | Engine thế chấp ETH lõi (`CR=150%`, thanh lý `10%`), dùng chung `MyUSD` | `0x4ff9c6e1878fbb885eb08f807be1b41e549ee906` |
+| `DEX.sol` | Sàn AMM `ETH/MyUSD` cải tiến giá spot (`0,001 ETH` khởi tạo) | `0xc94da5a2d96bd628c273d546b667befb9e3b94a9` |
+
+**Kiểm chứng & triển khai:** Toàn bộ hệ thống vượt qua **61/61 unit tests** (45 tests lõi + 16 tests PSM gồm arbitrage 2 chiều `DEX ↔ PSM` và đổi chéo `MyUSDEngine → PSM`); xác thực **8/8 contracts** trên Sepolia Etherscan (seed sẵn `200.000 USDC` dự trữ PSM). Giao diện live độc lập đặt tại: `https://stablecoins-psm-demo.vercel.app/psm`.
+
+#### b. Kịch bản Demo trực quan và Minh chứng giao diện
+Trang `/psm` cho phép minh họa khép kín 4 bước trên Sepolia: (1) nhận `MockUSDC` từ Faucet và swap 1:1 qua `sellGem/buyGem`; (2) gây sốc giá DEX để đẩy `MyUSD` lệch khỏi `$1`; (3) bấm **1-Click Arbitrage** kéo giá về dải `[1-tout, 1+tin]`; và (4) mô phỏng khủng hoảng SVB bằng tăng phí phòng thủ `tin`, hạ trần nợ rồi kích hoạt **Circuit Breaker** (`PAUSED`).
+
+> **[ KHUNG CHÈN ẢNH DEMO 1 ]** *Gợi ý: Giao diện `/psm` (`PsmStatsBar` + `PsmSwapCard`) — Faucet MockUSDC, hoán đổi 1:1 USDC ↔ MyUSD và thanh tiến độ Debt Ceiling trên Sepolia.*
+> *Hình 5.1: Giao diện Peg Stability Module (PSM) — Faucet MockUSDC, hoán đổi 1:1 và giám sát dự trữ trên Sepolia*
+
+> **[ KHUNG CHÈN ẢNH DEMO 2 ]** *Gợi ý: Arbitrage Lab (gây sốc giá DEX & 1-Click Arbitrage khôi phục peg `$1`) kết hợp bảng Risk Governance & SVB Circuit Breaker (trạng thái `PAUSED`).*
+> *Hình 5.2: Thực nghiệm Arbitrage giữ neo giá (DEX ↔ PSM) và kích hoạt cầu dao ngắt khẩn cấp SVB Circuit Breaker*
+
+### 5.2. Các xu hướng định hình tương lai
+
+1. **Stablecoin sinh lời hai lớp:** Do MiCA và GENIUS Act hạn chế trả lãi trực tiếp, thị trường tách thành token thanh toán (`USDS`, `USDe`) và token tiết kiệm/RWA sinh lời (`sUSDS`, `sUSDe`, `BUIDL`) [6], [11], [20].
+2. **CBDC & Sổ cái Hợp nhất (Unified Ledger):** BIS (2025) đề xuất kết hợp tiền NHTW, tiền gửi ngân hàng và trái phiếu token hóa [2]; stablecoin được cấp phép sẽ song hành và bổ trợ.
+3. **Thanh toán AI Agents & đa dạng hóa tiền tệ:** Thanh toán vi mô tức thời phù hợp tác nhân AI tự chủ; các stablecoin phi-USD (EUR, SGD, HKD) mở rộng mạnh dưới khung pháp lý mới.
+
+### 5.3. Kết luận
+
+Stablecoin đã chuyển hóa từ công cụ giao dịch crypto thành hạ tầng thanh toán 24/7, công cụ phòng hộ lạm phát và nền tảng thanh khoản cho DeFi lẫn RWA. Thực nghiệm mã nguồn `MyUSD` cùng phần mở rộng **Peg Stability Module (PSM) & SVB Circuit Breaker** trên Sepolia khẳng định: **sự ổn định của stablecoin đến từ kỷ luật dự trữ, động lực kinh tế chặt chẽ và kiểm soát rủi ro kỹ thuật liên tục** — bao gồm giới hạn trần nợ, điều chỉnh phí phòng thủ và cầu dao ngắt khẩn cấp. Với khung pháp lý toàn cầu ngày càng rõ ràng và Luật Công nghiệp Công nghệ số 71/2025/QH15 tại Việt Nam, stablecoin đang bước vào giai đoạn chuẩn hóa và hội nhập sâu với tài chính số.
 
 ---
 
