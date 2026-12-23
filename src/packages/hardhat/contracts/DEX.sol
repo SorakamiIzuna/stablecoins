@@ -68,7 +68,9 @@ contract DEX {
      * @notice returns the current price of ETH in $MyUSD
      */
     function currentPrice() public view returns (uint256 _currentPrice) {
-        _currentPrice = price(1 ether, address(this).balance, token.balanceOf(address(this)));
+        uint256 ethReserve = address(this).balance;
+        if (ethReserve == 0) return 0;
+        _currentPrice = (token.balanceOf(address(this)) * 1 ether) / ethReserve;
     }
 
     /**

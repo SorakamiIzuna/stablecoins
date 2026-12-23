@@ -234,9 +234,9 @@ export default deployScript(
           params: [deployer, "latest"],
         })) as `0x${string}`;
         const deployerBalance = BigInt(balanceHex);
-        if (deployerBalance >= parseEther("0.02")) {
-          const ethDEXAmount = parseEther("0.01");
-          const myUSDAmount = (ethPrice * 1n) / 100n;
+        if (deployerBalance >= parseEther("0.002")) {
+          const ethDEXAmount = parseEther("0.001");
+          const myUSDAmount = (ethPrice * 1n) / 1000n;
           const confirmedBalance = (await env.read(stablecoin, {
             functionName: "balanceOf",
             args: [deployer],

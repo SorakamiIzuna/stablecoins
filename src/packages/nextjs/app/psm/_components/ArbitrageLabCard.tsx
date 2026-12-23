@@ -70,9 +70,9 @@ const ArbitrageLabCard = () => {
   const upperBound = 1 + tinBps / 10_000;
   const lowerBound = 1 - toutBps / 10_000;
 
-  // Dynamic shock size (~5% of DEX reserves, fallback to sensible defaults)
-  const shockEthNum = dexEthRes > 0 ? Math.max(dexEthRes * 0.08, 0.001) : 5;
-  const shockMyUSDNum = dexMyUSDRes > 0 ? Math.max(dexMyUSDRes * 0.08, 1) : 15000;
+  // Dynamic shock size (~15% of DEX reserves, fallback to sensible defaults)
+  const shockEthNum = dexEthRes > 0 ? Math.max(dexEthRes * 0.15, 0.0001) : 5;
+  const shockMyUSDNum = dexMyUSDRes > 0 ? Math.max(dexMyUSDRes * 0.15, 0.1) : 15000;
   const shockEthWei = parseEther(shockEthNum.toFixed(6));
   const shockMyUSDWei = parseEther(shockMyUSDNum.toFixed(2));
 
@@ -87,16 +87,16 @@ const ArbitrageLabCard = () => {
 
   // When above peg: mint MyUSD via PSM using USDC, sell MyUSD on DEX for ETH
   const arbUSDCNum = Math.min(
-    dexMyUSDRes > 0 ? Math.max(dexMyUSDRes * 0.04, 1) : 1000,
+    dexMyUSDRes > 0 ? Math.max(dexMyUSDRes * 0.08, 0.1) : 1000,
     Number(formatUnits(userUSDCBalance ?? 0n, 6)),
     Number(formatEther(availableCeiling ?? 0n)),
   );
   // When below peg: buy MyUSD on DEX using ETH, redeem MyUSD via PSM for USDC
   const maxRedeemableEth =
-    ethMyUSD > 0 ? (Number(formatUnits(usdcReserves ?? 0n, 6)) / ethMyUSD) * 0.9 : dexEthRes * 0.04;
+    ethMyUSD > 0 ? (Number(formatUnits(usdcReserves ?? 0n, 6)) / ethMyUSD) * 0.9 : dexEthRes * 0.08;
   const arbEthNum = Math.min(
-    dexEthRes > 0 ? Math.max(dexEthRes * 0.04, 0.001) : 1,
-    Math.max(Number(formatEther(userEthBalance?.value ?? 0n)) - 0.01, 0),
+    dexEthRes > 0 ? Math.max(dexEthRes * 0.08, 0.0001) : 1,
+    Math.max(Number(formatEther(userEthBalance?.value ?? 0n)) - 0.0005, 0),
     maxRedeemableEth,
   );
 
@@ -237,7 +237,7 @@ const ArbitrageLabCard = () => {
               onClick={handleShockBuyMyUSD}
             >
               <ArrowTrendingUpIcon className="h-4 w-4 shrink-0" />
-              <span className="truncate">Buy MyUSD ({shockEthNum.toFixed(3)} ETH)</span>
+              <span className="truncate">Buy MyUSD ({shockEthNum.toFixed(4)} ETH)</span>
             </button>
             <button
               className="btn btn-sm btn-error btn-outline justify-start"
@@ -246,7 +246,7 @@ const ArbitrageLabCard = () => {
             >
               <ArrowTrendingDownIcon className="h-4 w-4 shrink-0" />
               <span className="truncate">
-                Dump {shockMyUSDNum.toLocaleString("en-US", { maximumFractionDigits: 0 })} MyUSD
+                Dump {shockMyUSDNum.toLocaleString("en-US", { maximumFractionDigits: 2 })} MyUSD
               </span>
             </button>
           </div>
@@ -289,7 +289,7 @@ const ArbitrageLabCard = () => {
                 onClick={handleArbitrageAbovePeg}
               >
                 {isArbitraging && <span className="loading loading-spinner loading-xs" />}
-                1-Click Arbitrage ({arbUSDCNum.toLocaleString("en-US", { maximumFractionDigits: 0 })} USDC)
+                1-Click Arbitrage ({arbUSDCNum.toLocaleString("en-US", { maximumFractionDigits: 2 })} USDC)
               </button>
               {arbUSDCNum <= 0 && (
                 <div className="text-xs text-warning">
@@ -315,7 +315,7 @@ const ArbitrageLabCard = () => {
                 onClick={handleArbitrageBelowPeg}
               >
                 {isArbitraging && <span className="loading loading-spinner loading-xs" />}
-                1-Click Arbitrage ({arbEthNum.toFixed(3)} ETH)
+                1-Click Arbitrage ({arbEthNum.toFixed(4)} ETH)
               </button>
               {arbEthNum <= 0 && (
                 <div className="text-xs text-warning">Need ETH balance &amp; PSM USDC reserves to execute.</div>
