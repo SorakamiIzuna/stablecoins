@@ -5,7 +5,7 @@ import { useAccount } from "wagmi";
 import { Address } from "@scaffold-ui/components";
 import type { NextPage } from "next";
 import Link from "next/link";
-import { BugAntIcon, MagnifyingGlassIcon } from "@heroicons/react/24/outline";
+import { ArrowsRightLeftIcon, BugAntIcon, MagnifyingGlassIcon } from "@heroicons/react/24/outline";
 import { useTargetNetwork } from "~~/hooks/scaffold-eth";
 import Image from "next/image";
 
@@ -51,6 +51,13 @@ const Home: NextPage = () => {
             </a>{" "}
             !
           </p>
+          <p className="text-center text-base mt-3 opacity-85">
+            ✨ <b>Extension:</b> This branch also includes a MakerDAO-inspired{" "}
+            <Link href="/psm" className="link font-semibold">
+              Peg Stability Module (PSM) &amp; Arbitrage Lab
+            </Link>{" "}
+            with 1:1 USDC↔MyUSD swaps, debt ceiling governance, and an SVB-style emergency circuit breaker.
+          </p>
         </div>
       </div>
     </div>
@@ -59,7 +66,17 @@ const Home: NextPage = () => {
       </div>
 
       <div className="grow bg-base-300 w-full mt-16 px-8 py-12">
-        <div className="flex justify-center items-center gap-12 flex-col md:flex-row">
+        <div className="flex justify-center items-center gap-12 flex-col md:flex-row flex-wrap">
+          <div className="flex flex-col bg-base-100 border border-base-300 px-10 py-10 text-center items-center max-w-xs">
+            <ArrowsRightLeftIcon className="h-8 w-8" />
+            <p>
+              Explore the{" "}
+              <Link href="/psm" className="link font-semibold">
+                Peg Stability Module (PSM)
+              </Link>{" "}
+              — 1:1 USDC swaps, peg arbitrage lab, and SVB circuit breaker.
+            </p>
+          </div>
           <div className="flex flex-col bg-base-100 border border-base-300 px-10 py-10 text-center items-center max-w-xs">
             <BugAntIcon className="h-8 w-8" />
             <p>

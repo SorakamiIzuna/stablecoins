@@ -17,8 +17,10 @@ export const DEFAULT_ALCHEMY_API_KEY = "IZYEU2cWBgnFmgiTAgpWD";
 
 const scaffoldConfig = {
   // The networks on which your DApp is live
+  // On branch feat/psm-extension we target localhost (hardhat 31337) for local demo.
+  // For public testnet demo, switch to [chains.baseSepolia] or [chains.sepolia] after deploying.
   targetNetworks: [
-    chains.sepolia
+    chains.hardhat
   ],
   // The interval at which your front-end polls the RPC servers for new data (it has no effect if you only target the local network (default is 4000))
   pollingInterval: 3000,
@@ -31,6 +33,7 @@ const scaffoldConfig = {
   // The key is the chain ID, and the value is the HTTP RPC URL
   rpcOverrides: {
     [chains.sepolia.id]: "https://ethereum-sepolia-rpc.publicnode.com",
+    [chains.baseSepolia.id]: "https://sepolia.base.org",
   },
   // This is ours WalletConnect's default project ID.
   // You can get your own at https://cloud.walletconnect.com
@@ -41,7 +44,7 @@ const scaffoldConfig = {
   // - "localNetworksOnly": only show when all target networks are local (hardhat/anvil)
   // - "allNetworks": show on any configured target networks
   // - "disabled": completely disable
-  burnerWalletMode: 'localNetworksOnly'
+  burnerWalletMode: 'allNetworks'
 } as const satisfies ScaffoldConfig;
 
 export default scaffoldConfig;
