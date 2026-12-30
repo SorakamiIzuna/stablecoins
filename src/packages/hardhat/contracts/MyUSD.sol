@@ -16,21 +16,31 @@ error MyUSD__NotAuthorized();
 contract MyUSD is ERC20, ERC20Burnable, Ownable {
     address public stakingContract;
     address public engineContract;
+    address public psmContract;
+
+    event PSMContractUpdated(address indexed oldPsm, address indexed newPsm);
 
     constructor(address _engineContract, address _stakingContract) ERC20("MyUSD", "MyUSD") Ownable(msg.sender) {
         engineContract = _engineContract;
         stakingContract = _stakingContract;
     }
 
+    function setPSMContract(address _psmContract) external onlyOwner {
+        if (_psmContract == address(0)) revert MyUSD__InvalidAddress();
+        address oldPsm = psmContract;
+        psmContract = _psmContract;
+        emit PSMContractUpdated(oldPsm, _psmContract);
+    }
+
     function burnFrom(address account, uint256 amount) public override {
-        if (msg.sender != engineContract) revert MyUSD__NotAuthorized();
+        if (msg.sender != engineContract && msg.sender != psmContract) revert MyUSD__NotAuthorized();
 
         return super.burnFrom(account, amount);
     }
 
     function mintTo(address to, uint256 amount) external returns (bool) {
-        // Only the engine contract can mint because MyUSD must always have collateral backing it
-        if (msg.sender != engineContract) revert MyUSD__NotAuthorized();
+        // Only the engine or PSM contract can mint because MyUSD must always have collateral/USDC backing it
+        if (msg.sender != engineContract && msg.sender != psmContract) revert MyUSD__NotAuthorized();
 
         if (to == address(0)) {
             revert MyUSD__InvalidAddress();
